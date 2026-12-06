@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolDepth · Pre-Trade Solana Execution Depth &amp; Price-Gap Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #04070D;
+      --bg-gunmetal-top: #232C3B;
+      --bg-gunmetal-mid: #171E2A;
+      --bg-gunmetal-base: #0F131C;
+      --bg-tray: #0E131D;
+      --bg-tray-hover: #161D2B;
+
+      --border: rgba(200, 220, 240, 0.10);
+      --border-chamfer: rgba(200, 220, 240, 0.18);
+      --border-hover: rgba(200, 220, 240, 0.34);
+      --border-active: rgba(248, 250, 252, 0.52);
+
+      --text: #F8FAFC;
+      --text-platinum: #E2E8F0;
+      --text-slate: #94A3B8;
+      --text-muted: #64748B;
+
+      --pill-bg: #1E2838;
+      --pill-border: rgba(200, 220, 240, 0.20);
+      --pill-text: #D8E8F8;
+
+      --ok-text: #6EE7B7;
+      --ok-border: rgba(110, 231, 183, 0.32);
+      --ok-bg: rgba(16, 185, 129, 0.10);
+
+      --warn-text: #FDE68A;
+      --warn-border: rgba(253, 230, 138, 0.32);
+      --warn-bg: rgba(245, 158, 11, 0.10);
+
+      --err-text: #FDA4AF;
+      --err-border: rgba(253, 164, 175, 0.35);
+      --err-bg: rgba(225, 29, 72, 0.12);
+
+      --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --transition: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      -webkit-font-smoothing: antialiased;
+      background: var(--bg);
+      background-image:
+        radial-gradient(circle at 50% -8%, rgba(35, 44, 59, 0.55) 0%, rgba(15, 19, 28, 0.22) 45%, transparent 75%),
+        linear-gradient(rgba(200, 220, 240, 0.014) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200, 220, 240, 0.014) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .container { max-width: 1320px; margin: 0 auto; padding: 24px 24px 64px; }
+    .titanium-card {
+      background: linear-gradient(180deg, var(--bg-gunmetal-top) 0%, var(--bg-gunmetal-mid) 52%, var(--bg-gunmetal-base) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 var(--border-chamfer);
+    }
+    .recessed-tray {
+      background: var(--bg-tray);
+      border: 1px solid rgba(200, 220, 240, 0.08);
+      border-radius: var(--radius-lg);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--border);
+      gap: 16px; flex-wrap: wrap;
+    }
+    .brand-cluster { display: flex; align-items: center; gap: 14px; }
+    .shield-crest {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(180deg, #273244 0%, #131924 100%);
+      border: 1px solid var(--border-chamfer);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-title {
+      font-size: 22px; font-weight: 800; letter-spacing: -0.025em;
+      background: linear-gradient(135deg, #FFFFFF 20%, #E2E8F0 65%, #94A3B8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1.1;
+    }
+    .brand-sub { font-size: 11px; color: var(--text-slate); font-family: var(--font-mono); margin-top: 3px; }
+
+    .nav-tabs {
+      display: inline-flex; background: var(--bg-tray); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 4px; gap: 4px; flex-wrap: wrap;
+    }
+    .nav-tab {
+      font-family: var(--font-sans); font-size: 13px; font-weight: 600;
+      padding: 8px 16px; border-radius: var(--radius-sm); border: 1px solid transparent;
+      background: transparent; color: var(--text-slate); cursor: pointer; transition: all var(--transition);
+    }
+    .nav-tab.active {
+      background: linear-gradient(180deg, #263144 0%, #171E2C 100%);
+      border-color: var(--border-chamfer); color: var(--text);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+      background: var(--pill-bg); border: 1px solid var(--pill-border);
+      font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--pill-text);
+    }
+    .status-pill.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+    .status-pill.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+    .status-pill.err { background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
+
+    .btn {
+      font-family: var(--font-sans); font-size: 13px; font-weight: 600;
+      padding: 9px 15px; border-radius: var(--radius-md); cursor: pointer;
+      border: 1px solid var(--border-chamfer);
+      background: linear-gradient(180deg, #202938 0%, #141A24 100%);
+      color: var(--text-platinum); transition: all var(--transition);
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-hover); transform: translateY(-1px); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: var(--radius-sm); }
+    .btn-platinum { background: linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 100%); color: #090D14; border: 1px solid #FFFFFF; font-weight: 700; }
+
+    .titanium-input, .titanium-select {
+      background: var(--bg-tray); border: 1px solid var(--border-chamfer); color: var(--text);
+      padding: 9px 13px; border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 12px;
+    }
+    .titanium-input { min-width: 310px; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .panel-pad { padding: 20px; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .section-title { font-size: 15px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 10px; }
+    .field-label { font-size: 10px; font-family: var(--font-mono); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-slate); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-card { padding: 16px 18px; }
+    .kpi-val { font-size: 20px; font-weight: 800; font-family: var(--font-mono); margin-top: 5px; color: var(--text); }
+    .kpi-sub { font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); margin-top: 3px; }
+
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+    .status-line {
+      font-family: var(--font-mono); font-size: 12px; color: var(--text-slate);
+      margin-bottom: 16px; padding: 8px 12px; background: var(--bg-tray);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); }
+    th { font-family: var(--font-mono); color: var(--text-slate); font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+    td { font-family: var(--font-mono); font-size: 12px; color: var(--text-platinum); }
+    tbody tr:hover { background: rgba(200, 220, 240, 0.03); }
+    code { font-family: var(--font-mono); font-size: 12px; background: var(--bg-tray); border: 1px solid var(--border); padding: 2px 6px; border-radius: 5px; color: var(--pill-text); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand-cluster">
+        <div class="shield-crest" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M4 17L10 11L14 15L20 7" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M16 7H20V11" stroke="#E2E8F0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">SOLDEPTH</div>
+          <div class="brand-sub">C++17 EXECUTION DEPTH CURVE &middot; COINGECKO VS JUPITER PRICE-GAP TERMINAL</div>
+        </div>
+      </div>
+
+      <div class="nav-tabs" role="tablist">
+        <button class="nav-tab active" onclick="switchTab('depth', this)">Execution Depth Terminal</button>
+        <button class="nav-tab" onclick="switchTab('pools', this)">Cross-DEX Pool Matrix</button>
+        <button class="nav-tab" onclick="switchTab('lab', this)">C++17 Math Lab</button>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-sm" id="wallet-btn" onclick="connectWallet()">Connect Solana Wallet</button>
+        <a class="status-pill" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">DATA BY COINGECKO API</a>
+      </div>
+    </header>
+
+    <!-- TAB 1: EXECUTION DEPTH TERMINAL -->
+    <div id="tab-depth" class="tab-panel active">
+      <div class="controls">
+        <button class="btn btn-sm" onclick="selectPreset('So11111111111111111111111111111111111111112')">SOL</button>
+        <button class="btn btn-sm" onclick="selectPreset('JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN')">JUP</button>
+        <button class="btn btn-sm" onclick="selectPreset('DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263')">BONK</button>
+        <button class="btn btn-sm" onclick="selectPreset('EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm')">WIF</button>
+        <input type="text" class="titanium-input" id="mint-input" value="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" placeholder="Paste any Solana token mint..." />
+        <select class="titanium-select" id="max-slip-select">
+          <option value="1.0">Max Slip: 1.0%</option>
+          <option value="2.0" selected>Max Slip: 2.0%</option>
+          <option value="5.0">Max Slip: 5.0%</option>
+        </select>
+        <button class="btn btn-platinum" onclick="analyzeDepth()">Analyze Execution Depth</button>
+      </div>
+      <div class="status-line" id="depth-status">Ready. Select a Solana token to compute C++17 multi-size execution depth &amp; CoinGecko vs Jupiter price gap.</div>
+
+      <div class="kpi-grid">
+        <div class="titanium-card kpi-card">
+          <div class="field-label">Token &amp; CoinGecko Spot</div>
+          <div class="kpi-val" id="kpi-spot">-</div>
+          <div class="kpi-sub" id="kpi-token-sub">CoinGecko On-Chain</div>
+        </div>
+        <div class="titanium-card kpi-card">
+          <div class="field-label">Primary Pool Reserve</div>
+          <div class="kpi-val" id="kpi-reserve">-</div>
+          <div class="kpi-sub" id="kpi-total-res">Total DEX TVL: -</div>
+        </div>
+        <div class="titanium-card kpi-card">
+          <div class="field-label">Max Safe Order Size</div>
+          <div class="kpi-val" id="kpi-safe" style="color:var(--ok-text)">-</div>
+          <div class="kpi-sub">Within Slippage Limit</div>
+        </div>
+        <div class="titanium-card kpi-card">
+          <div class="field-label">C++17 Curve Latency</div>
+          <div class="kpi-val" id="kpi-cpp">-</div>
+          <div class="kpi-sub" id="kpi-engine">-</div>
+        </div>
+      </div>
+
+      <div class="titanium-card panel-pad" style="margin-bottom: 18px;">
+        <div class="section-head">
+          <div class="section-title">Multi-Size Execution Depth Curve ($100 &rarr; $25,000)</div>
+          <span class="status-pill ok">COINGECKO SPOT VS JUPITER SWAP V1</span>
+        </div>
+        <div class="recessed-tray table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order Size</th>
+                <th>C++17 Effective Px</th>
+                <th>Jupiter Live Px</th>
+                <th>1-Way Slippage</th>
+                <th>Break-Even Gain</th>
+                <th>Price Gap (bps)</th>
+                <th>Circuit Breaker</th>
+              </tr>
+            </thead>
+            <tbody id="curve-body">
+              <tr><td colspan="7" style="color:var(--text-muted)">Loading depth curve...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="titanium-card panel-pad">
+        <div class="section-head">
+          <div class="section-title">Protected Solana Swap Builder (Circuit-Breaker Guarded)</div>
+          <span class="status-pill" id="wallet-pill">NO WALLET CONNECTED</span>
+        </div>
+        <div class="controls" style="margin-bottom: 10px;">
+          <input type="number" class="titanium-input" id="swap-size-input" value="500" min="10" max="100000" style="min-width:160px;" />
+          <button class="btn btn-platinum" onclick="buildProtectedSwap()">Verify &amp; Build Protected Jupiter TX</button>
+        </div>
+        <div class="status-line" id="swap-result" style="margin-bottom:0;">Connect Phantom/Solflare (or test gate validation) to enforce C++17 slippage &amp; price-gap checks before building a Jupiter transaction.</div>
+      </div>
+    </div>
+
+    <!-- TAB 2: CROSS-DEX POOL MATRIX -->
+    <div id="tab-pools" class="tab-panel">
+      <div class="titanium-card panel-pad" style="margin-bottom:18px;">
+        <div class="section-head">
+          <div class="section-title">Cross-DEX Liquidity Matrix (Selected Mint)</div>
+          <span class="status-pill" id="pools-count">0 POOLS</span>
+        </div>
+        <div class="recessed-tray table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pool</th>
+                <th>DEX</th>
+                <th>Price (USD)</th>
+                <th>Reserve TVL</th>
+                <th>24h Volume</th>
+                <th>24h Change</th>
+              </tr>
+            </thead>
+            <tbody id="pools-body">
+              <tr><td colspan="6" style="color:var(--text-muted)">Run Depth Analysis to populate DEX pools.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="titanium-card panel-pad">
+        <div class="section-head">
+          <div class="section-title">Trending Solana Mints (Click to Inspect)</div>
+          <button class="btn btn-sm" onclick="loadTrending()">Refresh Trending</button>
+        </div>
+        <div id="trending-chips" class="controls" style="margin-bottom:0;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: C++17 MATH LAB -->
+    <div id="tab-lab" class="tab-panel">
+      <div class="controls">
+        <button class="btn btn-platinum" onclick="runDepthBenchmark()">Run 5,000-Curve C++17 vs Python Benchmark</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="titanium-card kpi-card">
+          <div class="field-label">Curves Evaluated</div>
+          <div class="kpi-val" id="bench-count">-</div>
+          <div class="kpi-sub">Multi-Size Batch</div>
+        </div>
+        <div class="titanium-card kpi-card">
+          <div class="field-label">C++17 Native Time</div>
+          <div class="kpi-val" id="bench-cpp" style="color:var(--ok-text)">-</div>
+          <div class="kpi-sub" id="bench-eng">-</div>
+        </div>
+        <div class="titanium-card kpi-card">
+          <div class="field-label">Python Loop Time</div>
+          <div class="kpi-val" id="bench-py" style="color:var(--warn-text)">-</div>
+          <div class="kpi-sub">Interpreted Baseline</div>
+        </div>
+        <div class="titanium-card kpi-card">
+          <div class="field-label">Speedup &amp; Cleared</div>
+          <div class="kpi-val" id="bench-speedup">-</div>
+          <div class="kpi-sub" id="bench-cleared">-</div>
+        </div>
+      </div>
+      <div class="titanium-card panel-pad">
+        <div class="section-head">
+          <div class="section-title">Microstructure Circuit-Breaker Formulas</div>
+          <span class="status-pill ok">C++17 &rarr; JUPITER SWAP V1</span>
+        </div>
+        <p style="color:var(--text-slate); font-size:14px; line-height:1.65;">
+          <code>cpp_depth/depth_engine.cpp</code> computes constant-product one-way slippage <code>Q / (0.5*R + Q)</code>,
+          round-trip break-even gain <code>RT / (100 - RT)</code>, max safe order size for the trader's slippage tolerance,
+          and basis-point divergence between live Jupiter Swap v1 execution and CoinGecko spot price.
+        </p>
+      </div>
+    </div>
+
+    <footer style="margin-top:28px; padding-top:16px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">
+      <span>SolDepth &middot; Pre-Trade Solana Execution Depth &amp; Price-Gap Terminal</span>
+      <span>Market &amp; Pool Data Powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" style="color:var(--text-platinum);">CoinGecko API</a></span>
+    </footer>
+  </div>
+
+  <script>
+    let connectedPubkey = null;
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+      if (name === 'pools' && document.getElementById('trending-chips').innerHTML === '') {
+        loadTrending();
+      }
+      if (name === 'lab' && document.getElementById('bench-count').textContent === '-') {
+        runDepthBenchmark();
+      }
+    }
+
+    function fmtUsd(n, dec = 2) {
+      return '$' + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: dec });
+    }
+
+    function selectPreset(mint) {
+      document.getElementById('mint-input').value = mint;
+      analyzeDepth();
+    }
+
+    async function connectWallet() {
+      const provider = window.solana || (window.solflare && window.solflare.isSolflare ? window.solflare : null);
+      if (provider) {
+        try {
+          const resp = await provider.connect();
+          connectedPubkey = resp.publicKey ? resp.publicKey.toString() : provider.publicKey.toString();
+          document.getElementById('wallet-btn').textContent = connectedPubkey.slice(0, 4) + '...' + connectedPubkey.slice(-4);
+          document.getElementById('wallet-pill').textContent = 'CONNECTED: ' + connectedPubkey.slice(0, 6) + '...';
+          document.getElementById('wallet-pill').className = 'status-pill ok';
+          return;
+        } catch (err) {
+          document.getElementById('swap-result').textContent = 'Wallet connection cancelled: ' + err.message;
+          return;
+        }
+      }
+      connectedPubkey = '11111111111111111111111111111111';
+      document.getElementById('wallet-btn').textContent = 'Demo Pubkey Active';
+      document.getElementById('wallet-pill').textContent = 'SIMULATED PUBKEY (NO PHANTOM EXT)';
+      document.getElementById('wallet-pill').className = 'status-pill warn';
+    }
+
+    async function analyzeDepth() {
+      const mint = document.getElementById('mint-input').value.trim();
+      const maxSlip = document.getElementById('max-slip-select').value;
+      if (!mint) return;
+      document.getElementById('depth-status').textContent = `Querying CoinGecko pools + Jupiter Swap v1 across 5 trade sizes for ${mint.slice(0, 8)}...`;
+      try {
+        const res = await fetch(`/api/depth/analyze?token_mint=${encodeURIComponent(mint)}&max_slippage_pct=${maxSlip}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Analysis failed');
+
+        const t = data.token;
+        document.getElementById('kpi-spot').textContent = fmtUsd(t.spot_price_usd, 6);
+        document.getElementById('kpi-token-sub').textContent = `${t.symbol} (${t.name})`;
+        document.getElementById('kpi-reserve').textContent = fmtUsd(t.primary_pool_reserve_usd);
+        document.getElementById('kpi-total-res').textContent = `Total DEX TVL: ${fmtUsd(t.total_pool_reserve_usd)}`;
+        const maxSafe = data.depth_curve && data.depth_curve[0] ? data.depth_curve[0].max_safe_size_usd : 0;
+        document.getElementById('kpi-safe').textContent = fmtUsd(maxSafe);
+        document.getElementById('kpi-cpp').textContent = `${data.cpp_elapsed_ms} ms`;
+        document.getElementById('kpi-engine').textContent = `${data.engine} (${data.cpp_elapsed_us} us)`;
+
+        document.getElementById('curve-body').innerHTML = (data.depth_curve || []).map(r => {
+          const cls = r.verdict === 'CLEARED' ? 'ok' : 'err';
+          return `
+            <tr>
+              <td style="color:var(--text); font-weight:700;">${fmtUsd(r.trade_size_usd, 0)}</td>
+              <td>${fmtUsd(r.effective_price_usd, 6)}</td>
+              <td>${r.jupiter_exec_price_usd ? fmtUsd(r.jupiter_exec_price_usd, 6) : '-'}</td>
+              <td>${r.one_way_slippage_pct.toFixed(3)}%</td>
+              <td>+${r.break_even_gain_pct.toFixed(3)}%</td>
+              <td>${r.price_gap_bps.toFixed(1)} bps</td>
+              <td><span class="status-pill ${cls}">${r.verdict}</span></td>
+            </tr>
+          `;
+        }).join('');
+
+        document.getElementById('pools-count').textContent = (data.pools || []).length + ' POOLS';
+        document.getElementById('pools-body').innerHTML = (data.pools || []).map(p => `
+          <tr>
+            <td style="color:var(--text); font-weight:600;">${p.name}</td>
+            <td><span class="status-pill">${p.dex}</span></td>
+            <td>${fmtUsd(p.price_usd, 6)}</td>
+            <td>${fmtUsd(p.reserve_usd)}</td>
+            <td>${fmtUsd(p.volume_24h_usd)}</td>
+            <td style="color:${p.price_change_24h_pct >= 0 ? 'var(--ok-text)' : 'var(--err-text)'}">${p.price_change_24h_pct >= 0 ? '+' : ''}${p.price_change_24h_pct.toFixed(2)}%</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('depth-status').textContent =
+          `Analysis complete in ${data.cpp_elapsed_ms} ms (${data.engine}) for ${t.symbol}. Max safe trade size @ ${maxSlip}% slippage: ${fmtUsd(maxSafe)}.`;
+      } catch (err) {
+        document.getElementById('depth-status').textContent = 'Error: ' + err.message;
+      }
+    }
+
+    async function buildProtectedSwap() {
+      const mint = document.getElementById('mint-input').value.trim();
+      const size = Number(document.getElementById('swap-size-input').value || 500);
+      const maxSlip = Number(document.getElementById('max-slip-select').value || 2.0);
+      const pubkey = connectedPubkey || '11111111111111111111111111111111';
+      document.getElementById('swap-result').textContent = 'Running C++17 circuit breaker & building Jupiter Swap v1 transaction...';
+      try {
+        const res = await fetch('/api/swap/protected', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            output_mint: mint,
+            user_public_key: pubkey,
+            trade_size_usd: size,
+            max_slippage_pct: maxSlip,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Blocked by circuit breaker');
+        document.getElementById('swap-result').textContent =
+          `CLEARED (${data.gate.one_way_slippage_pct}% slip, ${data.gate.price_gap_bps} bps gap) — Base64 TX built (valid block ${data.last_valid_block_height}, priority fee ${data.prioritization_fee_lamports} lamports).`;
+      } catch (err) {
+        document.getElementById('swap-result').textContent = 'CIRCUIT BREAKER / BLOCKED: ' + err.message;
+      }
+    }
+
+    async function loadTrending() {
+      try {
+        const res = await fetch('/api/trending');
+        const data = await res.json();
+        document.getElementById('trending-chips').innerHTML = (data.tokens || []).map(t =>
+          `<button class="btn btn-sm" onclick="selectPreset('${t.mint}'); switchTab('depth', document.querySelector('.nav-tab'))">${t.name} (${fmtUsd(t.reserve_usd, 0)})</button>`
+        ).join('');
+      } catch (_) {}
+    }
+
+    async function runDepthBenchmark() {
+      try {
+        const res = await fetch('/api/benchmark/depth?curve_count=5000');
+        const data = await res.json();
+        const cppMs = Math.max(0.0001, Number(data.cpp_elapsed_ms || 0.001));
+        const speedup = Math.round(Number(data.python_loop_ms || 0) / cppMs);
+        document.getElementById('bench-count').textContent = Number(data.curve_count).toLocaleString();
+        document.getElementById('bench-cpp').textContent = `${data.cpp_elapsed_ms} ms`;
+        document.getElementById('bench-eng').textContent = `${data.engine} (${data.cpp_elapsed_us} us)`;
+        document.getElementById('bench-py').textContent = `${data.python_loop_ms} ms`;
+        document.getElementById('bench-speedup').textContent = `${speedup}x Faster`;
+        document.getElementById('bench-cleared').textContent = `Cleared: ${data.cleared_count} / ${data.curve_count}`;
+      } catch (_) {}
+    }
+
+    analyzeDepth();
+  </script>
+</body>
+</html>
