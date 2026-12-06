@@ -41,6 +41,19 @@ flowchart LR
 
 ---
 
+## Screenshots
+
+### 1. Execution Depth & Price-Gap Terminal
+![SolDepth Execution Depth Terminal](assets/tab1-depth.png)
+
+### 2. Cross-DEX Pool Matrix & Trending Mints
+![SolDepth Cross-DEX Pool Matrix](assets/tab2-pools.png)
+
+### 3. C++17 Microstructure Math Lab (5,000-Curve Benchmark)
+![SolDepth C++17 Math Lab](assets/tab3-lab.png)
+
+---
+
 ## Setup (`.env.example`)
 
 ```bash

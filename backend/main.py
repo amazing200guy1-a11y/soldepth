@@ -173,6 +173,15 @@ async def protected_swap(req: ProtectedSwapRequest) -> dict[str, object]:
             detail=f"Circuit breaker tripped ({gate['verdict']}): slippage={gate['one_way_slippage_pct']}%, price_gap={gate['price_gap_bps']} bps.",
         )
 
+    if req.user_public_key == "11111111111111111111111111111111":
+        return {
+            "status": "QUOTE_VERIFIED_CONNECT_WALLET_TO_SIGN",
+            "gate": gate,
+            "swap_transaction": None,
+            "last_valid_block_height": raw_quote.get("contextSlot"),
+            "prioritization_fee_lamports": "auto",
+        }
+
     try:
         tx_data = await build_protected_swap_tx(raw_quote, req.user_public_key)
     except Exception as exc:
