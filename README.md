@@ -4,6 +4,8 @@
 >
 > **C++17 Multi-Size Execution Depth Curve, CoinGecko-vs-Jupiter Price-Gap Circuit Breaker & Protected Solana Swap Builder**
 
+- **Live Deployment:** https://soldepth.onrender.com
+- **Source Code:** https://github.com/amazing200guy1-a11y/soldepth
 - **Hackathon Track:** `Trading & Financial Markets` (Long Tail Solana Hackathon — CoinGecko API + Superteam)
 
 ### 10-Second Judge Summary
@@ -11,6 +13,22 @@
 - **The Solution:** **SolDepth** queries **CoinGecko On-Chain Pools** + **live Jupiter Swap v1** across 5 order sizes (`$100` to `$25,000`), runs a compiled **C++17 (`g++ -O3`) microstructure circuit breaker**, and refuses to build a wallet transaction if slippage or price-gap exceeds the trader's limit.
 - **C++17 Microstructure Formulas (`cpp_depth/depth_engine.cpp`):**
   $$\text{Slip}_{1\text{-way}} = \frac{Q}{\max(1,\; 0.5 R) + Q} \times 100\%, \qquad \text{Break-Even Gain} = \frac{\text{RT}_{\text{loss}}}{100 - \text{RT}_{\text{loss}}} \times 100\%, \qquad \text{Gap}_{\text{bps}} = \left|\frac{P_{\text{Jup}} - P_{\text{CG}}}{P_{\text{CG}}}\right| \times 10^4$$
+
+## Try It in Two Minutes
+
+| Step | What to do | What you should see |
+| :--- | :--- | :--- |
+| **1** | Open https://soldepth.onrender.com and analyze a Solana mint (or click a trending mint) | **Multi-size Depth Curve** (`$100` → `$25,000`) + CoinGecko-vs-Jupiter price gap in bps |
+| **2** | Set a tight max slippage (e.g. `1.0%`) on a thin pool | C++17 circuit breaker **BLOCKS execution (`HTTP 409`)** before a bad swap TX can be built |
+| **3** | Switch to a deep liquid pool within tolerance & inspect **Math Lab** | Status turns **`CLEARED`** with signable swap TX preview; **5,000-curve** C++17 benchmark runs live |
+
+## What Is Verified vs. Current Boundary
+
+| What is live and verified | Where the boundary is |
+| :--- | :--- |
+| Live CoinGecko Solana pool reserves & trending mints + live **Jupiter Swap v1** quotes across order sizes | Building a live broadcastable swap TX requires **Phantom / Solflare** wallet keypair; without an extension, TX check runs in clean demo-wallet verification mode |
+| Compiled **C++17 (`g++ -O3`)** depth & price-gap circuit breaker refusing unsafe swaps (`HTTP 409`) | Non-custodial: SolDepth builds & inspects routes; user always signs inside their own wallet |
+| Local verification suite: `python -m pytest` (**3 passed**) & live `/api/health` (**200 OK**) | Price feeds reflect live CoinGecko/Jupiter quotes at request time subject to upstream rate limits |
 
 ---
 
